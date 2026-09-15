@@ -303,10 +303,12 @@ $$A_{i,j}>0\wedge\sum_{i=1}^{N}\mathbf{A}_{i,j}=\sum_{j=1}^{N}\mathbf{A}_{i,j}=1
 
 For our purposes, doubly stochastic matrices have two very important properties:
 
-1. **Norm**: the $1$- and $\infty$-norm $\|\mathbf{A}\|_{1}=\|\mathbf{A}\|_{\infty}=1$. More importantly, the spectral/Frobenius norm is also 1: $\|\mathbf{A}\|_2=1$. The former is trivial to prove, but the latter is much less obvious, and the mHC paper glosses over the details. I recommend the following sources: {{< cite "jiangSpectralNormDoubly2024" >}} and {{< cite "nylenNumericalRangeDoubly1991" >}}
+1. **Norm**: the $1$- and $\infty$-norm $\|\mathbf{A}\|_{1}=\|\mathbf{A}\|_{\infty}=1$. More importantly, the spectral norm[^frobenius_norm] is also 1: $\|\mathbf{A}\|_2=1$. The former is trivial to prove, but the latter is much less obvious, and the mHC paper glosses over the details. I recommend the following sources: {{< cite "jiangSpectralNormDoubly2024" >}} and {{< cite "nylenNumericalRangeDoubly1991" >}}
 2. **Closure under Multiplication**: the product of two doubly-stochastic matrices is [another doubly-stochastic matrix](https://en.wikipedia.org/wiki/Doubly_stochastic_matrix#Properties). This [proof is relatively easy](https://math.stackexchange.com/a/2221823), and follows from the fact that the product of a doubly stochastic matrix preserves the 1- and $\infty$-norms.
 
-Together, this gives us exactly the type of matrix we were looking for. If $\boldsymbol{\alpha}_{r}^{l}$ is doubly stochastic for all $l\in\{1,\ldots,L\}$, then their product has constant norm, $\|\prod_{l=1}^{L} \boldsymbol{\alpha}^{l}_{r}\|_{2}=1$.
+[^frobenius_norm]: in a previous version, I stated that the [Frobenius matrix norm](https://en.wikipedia.org/wiki/Matrix_norm#Frobenius_norm) is also constant. This was incorrect. The Frobenius norm, $\|A\|_{\text{F}}$ can be expressed as $\mathrm{trace}(A^\intercal A)=\sqrt{\sum_{i}^{N}a_{i,i}^2}$ for doubly-stochastic matrices. It is [maximized when $\|A\|$ is the identity matrix](https://math.stackexchange.com/questions/4697827/the-permutation-matrices-are-the-doubly-stochastic-matrices-with-the-highest-fro) (i.e., all $1$ along the diagonal) and minimized when it is the uniform mixing matrix (i.e., all entries are $1/N$). It can thus be used as a coefficient measuring the degree to which the matrix is 'mixing' versus 'shuffling'.
+
+Together, this gives us exactly the type of matrix we were looking for. If $\boldsymbol{\alpha}_{r}^{l}$ is doubly stochastic for all $l\in\{1,\ldots,L\}$, then their product has constant norm, $\|\prod_{l=1}^{L} \boldsymbol{\alpha}^{l}_{r}\|_{2}=1$. In other words, the magnitude of the signal does not grow or shrink.
 
 The space of all possible doubly-stochastic matrices of size $N$ is called the Birkhoff polytope, which is an $N-1$ manifold in $N$ dimensional space. Thus, enforcing double stochasticity on $\boldsymbol{\alpha}_{r}$ is tantamount to constraining it to the Birkhoff polytope manifold (hence, **Manifold-Constrained**).
 
@@ -354,6 +356,8 @@ $$
 $$
 
 This is an inherently sequential algorithm, and does not play well with the GPU. Xie et al. {{< cite "xieMHCManifoldConstrainedHyperConnections2026" >}} managed to fit all of this in a single kernel however, keeping the latency minimal (see Section 4.3).
+
+I discuss other (more efficient) approaches to generating constrained matrices [below](#extra-double-stochasticity-without-sinkhorn-knopp).
 
 All in all, going from HC to mHC is as simple as[^probability_simplex]:
 
@@ -416,7 +420,9 @@ I had a ton of fun reading and presenting these papers. They use conceptually el
 
 It wouldn't surprise me if we'd see a lot of Hyper-Connections start to appear going forward. I wonder if we could take the idea of treating the macro-architecture as a network to further extremes. What if we made the same extension to HC that Densenets made to ResNets? What if instead of a stack of sequential layers, we'd have a flat graph, where each 'layer' is able to send input and output to each other 'layer'?
 
-Another application I'm excited about is the use of mHC as a PEFT technique. Take a pre-trained LLM, and simply fine-tune the Hyper-Connections residual network around it. This would be *extremely* parameter efficient, and easily combined with other PEFT techniques.
+Another application I'm excited about is the use of mHC as a PEFT technique. Take a pre-trained LLM, and simply fine-tune the Hyper-Connections residual network around it. This would be *extremely* parameter efficient, and easily combined with other PEFT techniques. 
+
+{{< icons/icon vendor=simple name="arxiv" className="logo arxiv" >}}[Check out our work on mHC for PEFT!](https://arxiv.org/abs/2607.18130)
 
 ## Extra: Double-Stochasticity without Sinkhorn-Knopp
 While Xie et al. {{< cite "xieMHCManifoldConstrainedHyperConnections2026" >}} claim that with their GPU kernels the overhead of Sinkhorn-Knopp is minimal, ultimately this still adds a sequential bottleneck to the GPU. Furthermore, by limiting the total number of Sinkhorn-Knopp iterations, the doubly-stochastic matrices will not be exactly doubly-stochastic, which runs the risk of re-introducing the training instabilities we worked so hard on eliminating.
@@ -443,6 +449,8 @@ Thanks [Milan](https://www.illc.uva.nl/People/Staff/person/5804/Milan-Mileti%C4%
 
 Thanks Tijn, Floris, Bente Lieve, Nicky, and Stef for your work on using mHC for the purposes of PEFT of LLMs
 
+Thanks [Naman](https://naman.world/) for pointing out that the Frobenius norm is not preserved under successive mHC operations
+
 ## Changelog
 
 ```
@@ -453,4 +461,5 @@ Thanks Tijn, Floris, Bente Lieve, Nicky, and Stef for your work on using mHC for
 [2026-03-05] Added 'Extra: Double-Stochasticity without Sinkhorn-Knopp'
 [2026-03-20] Minor corrections
 [2026-07-20] Added pre-print on mHC for PEFT
+[2026-09-15] Corrected mistake re:Frobenius norm and added new figure
 ```
